@@ -1,0 +1,97 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_compass/flutter_compass.dart';
+
+void main() => runApp(OnlineCompassApp());
+
+class OnlineCompassApp extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'Online Compass',
+      theme: ThemeData(
+        primarySwatch: Colors.blue,
+      ),
+      home: CompassPage(),
+    );
+  }
+}
+
+class CompassPage extends StatefulWidget {
+  @override
+  _CompassPageState createState() => _CompassPageState();
+}
+
+class _CompassPageState extends State<CompassPage> {
+  double? heading;
+
+  @override
+  void initState() {
+    super.initState();
+    FlutterCompass.events!.listen((event) {
+      setState(() {
+        heading = event.heading;
+      });
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Online Compass'),
+      ),
+      body: Center(
+        child: heading == null
+            ? CircularProgressIndicator()
+            : Transform.rotate(
+                angle: (heading! * (3.1415926535897932 / 180) * -1),
+                child: Container(
+                  width: 200,
+                  height: 200,
+                  child: CustomPaint(
+                    painter: CompassPainter(),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+}
+
+class CompassPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.grey.shade300
+      ..style = PaintingStyle.fill;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+
+    canvas.drawCircle(center, radius, paint);
+
+    final needlePaint = Paint()
+      ..color = Colors.red
+      ..strokeWidth = 4;
+
+    canvas.drawLine(center, Offset(center.dx, center.dy - radius + 20), needlePaint);
+
+    final textPainter = TextPainter(
+      text: TextSpan(
+        text: 'N',
+        style: TextStyle(color: Colors.black, fontSize: 20),
+      ),
+      textDirection: TextDirection.ltr,
+    );
+    textPainter.layout();
+    textPainter.paint(
+        canvas,
+        Offset(center.dx - textPainter.width / 2,
+            center.dy - radius + 5));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    return false;
+  }
+}
